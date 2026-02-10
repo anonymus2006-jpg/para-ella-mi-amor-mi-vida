@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Árbol de Amor Animado</title>
+  <meta name="author" content="Zero">
+  <meta name="copyright" content="Zero - Código libre no comercial">
+  <meta name="description" content="Árbol de Amor Animado: una sorpresa interactiva y romántica para dedicar a tu pareja o ser querido.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.mobile.css" media="only screen and (max-width: 600px)">
+</head>
+<body>
+  <!-- Video de intro: colocar 'hasta la raiz.mp4' (y opcionalmente hasta la raiz.webm) en la raíz -->
+  <video id="intro-video" preload="auto" playsinline autoplay>
+    <source src="hasta la raiz.mp4" type="video/mp4">
+    <source src="hasta la raiz.webm" type="video/webm">
+    Tu navegador no soporta el elemento de video.
+  </video>
+
+  <div id="video-overlay" role="status" aria-live="polite">
+    <div id="video-overlay-msg">Cargando video...</div>
+    <div id="video-overlay-actions">
+      <button id="video-retry">Reintentar</button>
+      <button id="video-unmute">Reproducir con sonido</button>
+      <button id="skip-intro" aria-label="Saltar intro">Saltar</button>
+    </div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div id="floating-objects"></div>
+    <div class="dedication-text" id="dedication-text">
+      <div class="signature" id="signature"></div>
+    </div>
+    <div class="countdown" id="countdown"></div>
+    <div class="tree-container" id="tree-container"></div>
+    <audio src="Music/No.5 The Day I Met Her - Esther Abrami.mp3" id="bg-music" preload="auto"></audio>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    (function(){
+      const video = document.getElementById('intro-video');
+      const overlay = document.getElementById('video-overlay');
+      const overlayMsg = document.getElementById('video-overlay-msg');
+      const btnRetry = document.getElementById('video-retry');
+      const btnUnmute = document.getElementById('video-unmute');
+      const btnSkip = document.getElementById('skip-intro');
+      const app = document.getElementById('app');
+
+      function showOverlay(text) {
+        if(overlay) overlay.classList.remove('hidden');
+        if(overlayMsg) overlayMsg.textContent = text;
+      }
+      function hideOverlay() {
+        if(overlay) overlay.classList.add('hidden');
+      }
+
+      function endIntro() {
+        if(video) { video.style.display = 'none'; try{ video.pause(); }catch(e){} }
+        if(btnSkip) btnSkip.style.display = 'none';
+        if(overlay) overlay.classList.add('hidden');
+        if(app) app.style.display = '';
+        // Señalamos que se solicitó revelar la app; si `revealApp` ya existe
+        // se ejecuta de inmediato, si no, el script principal la ejecutará
+        // cuando esté lista.
+        window.appRevealRequested = true;
+        if(typeof revealApp === 'function') revealApp();
+        if(typeof playBackgroundMusic === 'function') playBackgroundMusic();
+      }
+
+      if(!video) { endIntro(); return; }
+
+      video.addEventListener('canplaythrough', () => hideOverlay());
+      video.addEventListener('playing', () => hideOverlay());
+      video.addEventListener('waiting', () => showOverlay('Cargando video...'));
+      video.addEventListener('stalled', () => showOverlay('Problemas de red: intentando continuar...'));
+      video.addEventListener('error', (e) => {
+        console.warn('Video error', e);
+        showOverlay('Error al reproducir el video. Puedes reintentar o saltarlo.');
+      });
+
+      if(btnRetry) btnRetry.addEventListener('click', () => {
+        showOverlay('Reintentando...');
+        try { video.load(); video.play().catch(()=>{}); } catch(e){}
+      });
+      if(btnUnmute) btnUnmute.addEventListener('click', () => {
+        try {
+          video.muted = false;
+          video.volume = 0.9;
+          video.play().catch(() => {
+            showOverlay('El navegador bloqueó la reproducción automática. Toca la pantalla para permitir audio.');
+          });
+        } catch(e) { console.warn(e); }
+      });
+      if(btnSkip) btnSkip.addEventListener('click', endIntro);
+
+      video.addEventListener('play', () => hideOverlay());
+
+      setTimeout(() => {
+        if(video.paused || video.readyState < 3) {
+          showOverlay('Toca "Reproducir con sonido" o pulsa "Saltar" si el video no arranca.');
+        }
+      }, 1500);
+
+      video.addEventListener('ended', endIntro);
+      video.addEventListener('error', () => setTimeout(endIntro, 2000));
+
+      // Intentar reproducir con sonido si el navegador lo permite
+      try { video.muted = false; video.volume = 0.9; video.play().catch(()=>{}); } catch(e){}
+    })();
+  </script>
+</body>
+</html>
